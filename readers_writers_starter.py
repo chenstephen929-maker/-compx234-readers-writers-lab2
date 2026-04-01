@@ -55,7 +55,13 @@ class ReadersWritersMonitor:
         """
         with self.condition:
             # TODO: Replace 'pass' with your logic
-            pass
+            while(self.active_writers==1):
+                self.condition.wait()
+                print(f"Reader{reader_id} is waiting to read")
+            self.active_readers+=1
+
+
+            
 
     def end_read(self, reader_id: int) -> None:
         """
@@ -68,7 +74,9 @@ class ReadersWritersMonitor:
         """
         with self.condition:
             # TODO: Replace 'pass' with your logic
-            pass
+            self.active_readers-=1
+            if(self.active_readers==0):
+                self.condition.notify_all()
 
     def start_write(self, writer_id: int) -> None:
         """
@@ -83,7 +91,11 @@ class ReadersWritersMonitor:
         """
         with self.condition:
             # TODO: Replace 'pass' with your logic
-            pass
+            self.waiting_writers+=1
+            while(self.active_readers>0 or self.active_writers>0):
+                self.condition.wait()
+            self.waiting_writers-=1
+            self.active_writers+=1
 
     def end_write(self, writer_id: int) -> None:
         """
@@ -96,7 +108,8 @@ class ReadersWritersMonitor:
         """
         with self.condition:
             # TODO: Replace 'pass' with your logic
-            pass
+            self.active_writers-=1
+            self.condition.notify_all()
 
 # Donot Change this
 class Reader(threading.Thread):
@@ -157,23 +170,39 @@ def main() -> None:
 
     #TODO: Create at least 3 Reader threads.
     readers = [
-        Reader(reader_id=1, monitor=monitor)
+        Reader(reader_id=1, monitor=monitor),
+        Reader(reader_id=2, monitor=monitor),
+        Reader(reader_id=3, monitor=monitor)
     ]
     
     #TODO: Create at least 2 writer threads.
     writers = [
-        Writer(writer_id=1, monitor=monitor)
+        Writer(writer_id=1, monitor=monitor),
+        Writer(writer_id=2, monitor=monitor)
     ]
 
     all_threads = readers + writers
     
     # TODO: Start all threads
+    for reader in readers:
+        reader.start()
+
+
+    for writer in writers:
+        writer.start()
+    
+    for reader in readers:
+        reader.join()
+    for writer in writers:
+        writer.join()
 
     
     # TODO: Wait for all threads to finish
+   
 
 
     # TODO: Print final message that simulation completed
+    print("Simulation finshed")
 
 
 if __name__ == "__main__":
